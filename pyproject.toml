@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "edgedf"
+version = "0.1.0"
+description = "Lightweight edge-deployable deepfake detector (MobileNetV3 + SRM noise stream, ONNX, INT8)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [{name = "Himani Sharma"}]
+dependencies = ["numpy", "opencv-python-headless", "pillow", "torch", "torchvision", "scikit-learn", "onnx", "onnxruntime"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+edgedf = "edgedf.cli:main"
+
+[tool.setuptools]
+packages = ["edgedf"]
