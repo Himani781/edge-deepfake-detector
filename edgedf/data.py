@@ -39,11 +39,24 @@ class RandomBlur:
         return img.filter(ImageFilter.GaussianBlur(random.uniform(*self.radius))) if random.random() < self.p else img
 
 
+class ResizeIfSmaller:
+    """Only resample images smaller than the crop. Resampling (resize, RandomResizedCrop) smears the
+    pixel-level up-sampling fingerprints a forensic detector must see, so larger images are cropped
+    at native resolution instead (as in Wang et al., CVPR 2020, "CNN-generated images are
+    surprisingly easy to spot... for now")."""
+
+    def __init__(self, size: int):
+        self.size = size
+
+    def __call__(self, img: Image.Image) -> Image.Image:
+        return T.functional.resize(img, self.size) if min(img.size) < self.size else img
+
+
 def build_transforms(size: int = 224, train: bool = True):
     norm = [T.ToTensor(), T.Normalize(IMAGENET_MEAN, IMAGENET_STD)]
     if not train:
-        return T.Compose([T.Resize(size), T.CenterCrop(size), *norm])
-    return T.Compose([RandomJPEG(), RandomBlur(), T.RandomResizedCrop(size, scale=(0.6, 1.0)),
+        return T.Compose([ResizeIfSmaller(size), T.CenterCrop(size), *norm])
+    return T.Compose([RandomJPEG(), RandomBlur(), ResizeIfSmaller(size), T.RandomCrop(size),
                       T.RandomHorizontalFlip(), *norm])
 
 

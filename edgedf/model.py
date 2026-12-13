@@ -51,13 +51,19 @@ class NoiseStream(nn.Module):
 
 
 class EdgeDeepfakeNet(nn.Module):
-    def __init__(self, pretrained: bool = False, noise_dim: int = 128, dropout: float = 0.2):
+    def __init__(self, pretrained: bool = False, noise_dim: int = 128, dropout: float = 0.2,
+                 bn_momentum: float = 0.1):
         super().__init__()
         weights = MobileNet_V3_Small_Weights.IMAGENET1K_V1 if pretrained else None
         mb = mobilenet_v3_small(weights=weights)
         self.rgb = nn.Sequential(mb.features, nn.AdaptiveAvgPool2d(1), nn.Flatten())  # 576-d
         self.noise = NoiseStream(noise_dim)
         self.head = nn.Sequential(nn.Dropout(dropout), nn.Linear(576 + noise_dim, 1))
+        # torchvision's MobileNetV3 uses BatchNorm momentum 0.01 (tuned for 600-epoch ImageNet runs).
+        # Forensic datasets are far smaller, so running statistics would lag badly at eval time.
+        for m in self.modules():
+            if isinstance(m, nn.BatchNorm2d):
+                m.momentum = bn_momentum
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """x: (B, 3, H, W), ImageNet-normalised. Returns a logit per image (fake > 0)."""
